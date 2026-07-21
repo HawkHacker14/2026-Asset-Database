@@ -1,6 +1,0 @@
-flask>=3.0
-waitress>=3.0
-ldap3>=2.9
-pyodbc>=5.1
-openpyxl>=3.1
-flask-wtf>=1.2
