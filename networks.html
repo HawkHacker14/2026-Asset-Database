@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Networks · Utilities Network{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Utilities Network</h1>
+    <p class="muted">Select a network to view its subnets.</p>
+  </div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <a href="{{ url_for('export_csv') }}" class="btn">⬇ CSV</a>
+    <a href="{{ url_for('export_xlsx') }}" class="btn">⬇ Excel</a>
+  </div>
+</div>
+
+<form method="GET" action="{{ url_for('search') }}" class="filters">
+  <input type="text" name="q" placeholder="Search anything — name, IP, VLAN, MAC, owner..." />
+  <button type="submit" class="btn">Search</button>
+</form>
+
+<div class="util-wrap">
+  <table class="util-table">
+    <thead>
+      <tr>
+        {% if user.role in ('agent','admin') %}<th></th>{% endif %}
+        {% for col, label in columns %}<th>{{ label }}</th>{% endfor %}
+        <th>Subnets</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in networks %}
+      <tr>
+        {% if user.role in ('agent','admin') %}
+        <td class="cell-actions">
+          <button type="button" class="btn-select"
+            onclick="loadRow(this)"
+            {% for col in fields %}data-{{ col }}="{{ n[col] or '' }}"{% endfor %}
+            data-key="{{ n.NETWORK_NAME }}">Select</button>
+        </td>
+        {% endif %}
+        {% for col, label in columns %}
+          <td {% if loop.first %}class="util-name"{% endif %}>
+            {% if loop.first %}
+              <a href="{{ url_for('view_network', network_id=n.NETWORK_NAME) }}">{{ n[col] or '—' }}</a>
+            {% else %}{{ n[col] or '—' }}{% endif %}
+          </td>
+        {% endfor %}
+        <td><span class="count-badge">{{ n.subnet_count }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ columns|length + 2 }}" class="muted" style="padding:20px;text-align:center;">
+        No networks yet.{% if user.role in ('agent','admin') %} Add one below.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if user.role in ('agent','admin') %}
+<div class="inline-editor">
+  <h4 id="editor-title">Add Network</h4>
+  <form method="POST" id="editor-form" action="{{ url_for('add_network') }}">
+    <div class="editor-grid">
+      {% for col, label in columns %}
+      <label>
+        <span>{{ label }}{% if loop.first %} *{% endif %}</span>
+        <input type="text" name="{{ col }}" id="f_{{ col }}" {% if loop.first %}required{% endif %} />
+      </label>
+      {% endfor %}
+    </div>
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-primary" id="btn-primary-action">Add Network</button>
+      <button type="button" class="btn" onclick="resetEditor()">Clear</button>
+      <a class="btn" id="btn-goto" href="#" style="display:none;">Go to Subnets →</a>
+      {% if user.role == 'admin' %}
+      <button type="submit" class="btn btn-danger" id="btn-delete" style="display:none;"
+              formaction="" onclick="return confirmDelete()">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<script>
+  const FIELDS = {{ fields | tojson }};
+  const addAction = "{{ url_for('add_network') }}";
+  function loadRow(btn) {
+    const id = btn.dataset.key;
+    const encId = encodeURIComponent(id);
+    document.getElementById('editor-title').textContent = 'Update Network';
+    document.getElementById('editor-form').action = "/networks/" + encId + "/update";
+    document.getElementById('btn-primary-action').textContent = 'Update Entry';
+    FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) el.value = btn.dataset[f] || ''; });
+    const del = document.getElementById('btn-delete');
+    if (del) { del.style.display = ''; del.formAction = "/networks/" + encId + "/delete"; }
+    const go = document.getElementById('btn-goto');
+    if (go) { go.style.display = ''; go.href = "/networks/" + encId; }
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+  function resetEditor() {
+    document.getElementById('editor-title').textContent = 'Add Network';
+    document.getElementById('editor-form').action = addAction;
+    document.getElementById('btn-primary-action').textContent = 'Add Network';
+    FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) el.value = ''; });
+    const del = document.getElementById('btn-delete');
+    if (del) del.style.display = 'none';
+    const go = document.getElementById('btn-goto');
+    if (go) go.style.display = 'none';
+  }
+  function confirmDelete() { return confirm('Delete this network and ALL its subnets and devices? This cannot be undone.'); }
+</script>
+{% endif %}
+{% endblock %}

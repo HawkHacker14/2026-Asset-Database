@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ subnet.Name }} · Devices{% endblock %}
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Networks</a>
+  <span class="sep">›</span>
+  <a href="{{ url_for('view_network', network_id=network.NETWORK_NAME) }}">{{ network.NETWORK_NAME }}</a>
+  <span class="sep">›</span>
+  <span class="current">{{ subnet.Name }}</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>{{ subnet.Name }} — Devices</h1>
+    <p class="muted">Devices on this subnet.</p>
+  </div>
+  <a href="{{ url_for('view_network', network_id=network.NETWORK_NAME) }}" class="btn-link">← Back to Subnets</a>
+</div>
+
+<div class="util-wrap">
+  <table class="util-table">
+    <thead>
+      <tr>
+        {% if user.role in ('agent','admin') %}<th></th>{% endif %}
+        {% for col, label in columns %}<th>{{ label }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        {% if user.role in ('agent','admin') %}
+        <td class="cell-actions">
+          <button type="button" class="btn-select"
+            onclick="loadRow(this)"
+            {% for col in fields %}data-{{ col }}="{{ d[col] or '' }}"{% endfor %}
+            data-key="{{ d.IP }}">Select</button>
+        </td>
+        {% endif %}
+        {% for col, label in columns %}
+          <td {% if loop.first %}class="util-name"{% endif %}>{{ d[col] or '—' }}</td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ columns|length + 1 }}" class="muted" style="padding:20px;text-align:center;">
+        No devices on this subnet yet.{% if user.role in ('agent','admin') %} Add one below.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if user.role in ('agent','admin') %}
+<div class="inline-editor">
+  <h4 id="editor-title">Add Device</h4>
+  <form method="POST" id="editor-form" action="{{ url_for('add_device', subnet_id=subnet.Subnet) }}">
+    <div class="editor-grid">
+      {% for col, label in columns %}
+      <label>
+        <span>{{ label }}{% if loop.first %} *{% endif %}</span>
+        <input type="text" name="{{ col }}" id="f_{{ col }}" {% if loop.first %}required{% endif %} />
+      </label>
+      {% endfor %}
+    </div>
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-primary" id="btn-primary-action">Add Device</button>
+      <button type="button" class="btn" onclick="resetEditor()">Clear</button>
+      {% if user.role == 'admin' %}
+      <button type="submit" class="btn btn-danger" id="btn-delete" style="display:none;"
+              formaction="" onclick="return confirmDelete()">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<script>
+  const FIELDS = {{ fields | tojson }};
+  const addAction = "{{ url_for('add_device', subnet_id=subnet.Subnet) }}";
+  function setField(f, val) {
+    const el = document.getElementById('f_' + f);
+    if (el) el.value = val || '';
+  }
+  function loadRow(btn) {
+    const id = btn.dataset.key;
+    document.getElementById('editor-title').textContent = 'Update Device';
+    document.getElementById('editor-form').action = "/devices/" + id + "/update";
+    document.getElementById('btn-primary-action').textContent = 'Update Entry';
+    FIELDS.forEach(f => setField(f, btn.dataset[f]));
+    const del = document.getElementById('btn-delete');
+    if (del) { del.style.display = ''; del.formAction = "/devices/" + id + "/delete"; }
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+  function resetEditor() {
+    document.getElementById('editor-title').textContent = 'Add Device';
+    document.getElementById('editor-form').action = addAction;
+    document.getElementById('btn-primary-action').textContent = 'Add Device';
+    FIELDS.forEach(f => setField(f, ''));
+    const del = document.getElementById('btn-delete');
+    if (del) del.style.display = 'none';
+  }
+  function confirmDelete() { return confirm('Delete this device? This cannot be undone.'); }
+</script>
+{% endif %}
+{% endblock %}

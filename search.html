@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Search · Utilities Network{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1>Search</h1>
+    <p class="muted">
+      {% if q %}{{ total }} result{{ '' if total == 1 else 's' }} for "{{ q }}"{% else %}Enter a term to search.{% endif %}
+    </p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn-link">← Back to Networks</a>
+</div>
+
+<form method="GET" action="{{ url_for('search') }}" class="filters">
+  <input type="text" name="q" value="{{ q }}" placeholder="Search anything — name, IP, VLAN, MAC, owner..." autofocus />
+  <button type="submit" class="btn">Search</button>
+  {% if q %}<a href="{{ url_for('dashboard') }}" class="btn-link">Clear</a>{% endif %}
+</form>
+
+{% if q and total == 0 %}
+<div class="empty-state">
+  <div class="empty-icon">🔍</div>
+  <h3>No matches</h3>
+  <p class="muted">Nothing matched "{{ q }}" across networks, subnets, or devices.</p>
+</div>
+{% endif %}
+
+{% if results.networks %}
+<h3 class="section-title">Networks ({{ results.networks | length }})</h3>
+<div class="util-wrap" style="margin-bottom:24px;">
+  <table class="util-table">
+    <thead><tr><th></th>{% for col, label in network_columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for n in results.networks %}
+      <tr>
+        <td class="cell-actions"><a href="{{ url_for('view_network', network_id=n.NETWORK_NAME) }}" class="btn-select">Open</a></td>
+        {% for col, label in network_columns %}<td {% if loop.first %}class="util-name"{% endif %}>{{ n[col] or '—' }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if results.subnets %}
+<h3 class="section-title">Subnets ({{ results.subnets | length }})</h3>
+<div class="util-wrap" style="margin-bottom:24px;">
+  <table class="util-table">
+    <thead><tr><th></th><th>Network</th>{% for col, label in subnet_columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for s in results.subnets %}
+      <tr>
+        <td class="cell-actions"><a href="{{ url_for('view_subnet', subnet_id=s.Subnet) }}" class="btn-select">Open</a></td>
+        <td class="muted">
+          <a href="{{ url_for('view_network', network_id=s.network_name) }}">{{ s.network_name }}</a>
+        </td>
+        {% for col, label in subnet_columns %}<td {% if loop.first %}class="util-name"{% endif %}>{{ s[col] or '—' }}</td>{% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if results.devices %}
+<h3 class="section-title">Devices ({{ results.devices | length }})</h3>
+<div class="util-wrap" style="margin-bottom:24px;">
+  <table class="util-table">
+    <thead><tr><th></th><th>Network</th><th>Subnet</th>{% for col, label in device_columns %}<th>{{ label }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for d in results.devices %}
+      <tr>
+        <td class="cell-actions"><a href="{{ url_for('view_subnet', subnet_id=d.subnet_number) }}" class="btn-select">Open</a></td>
+        <td class="muted"><a href="{{ url_for('view_network', network_id=d.network_name) }}">{{ d.network_name }}</a></td>
+        <td class="muted"><a href="{{ url_for('view_subnet', subnet_id=d.subnet_number) }}">{{ d.subnet_name }}</a></td>
+        {% for col, label in device_columns %}
+          <td {% if loop.first %}class="util-name"{% endif %}>{{ d[col] or '—' }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endblock %}

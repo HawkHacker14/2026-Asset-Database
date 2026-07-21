@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Asset Inventory{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">🖧</div>
+      <h1>Sign in</h1>
+      <p class="muted">
+        {% if ad_enabled %}
+          Use your Active Directory credentials.
+        {% else %}
+          Sign in with your local account.
+        {% endif %}
+      </p>
+    </div>
+    <form method="POST" class="form">
+      <label>
+        <span>Username</span>
+        <input type="text" name="username" autofocus required autocomplete="username" />
+      </label>
+      <label>
+        <span>Password</span>
+        <input type="password" name="password" required autocomplete="current-password" />
+      </label>
+      <button type="submit" class="btn btn-primary btn-block">Sign in</button>
+    </form>
+    {% if ad_enabled %}
+    <div class="hint">
+      <strong>Domain users:</strong> use your normal AD username (e.g. <code>jdoe</code>) — no need to include the domain.
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

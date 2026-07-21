@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Users · Asset Inventory{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>User Management</h1>
+    <p class="muted">AD users appear here automatically the first time they sign in. Promote them to agent or admin as needed.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn-link">← Back</a>
+</div>
+
+<div class="ticket-table-wrap">
+  <table class="ticket-table">
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Email</th>
+        <th>Source</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th>Last login</th>
+        <th>Change role</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr {% if not u.is_active %}style="opacity: 0.5;"{% endif %}>
+        <td>
+          <strong>{{ u.display_name or u.username }}</strong>
+          {% if u.display_name %}<br /><span class="muted small">{{ u.username }}</span>{% endif %}
+        </td>
+        <td class="muted">{{ u.email or '—' }}</td>
+        <td><span class="role-badge role-{{ u.auth_source }}">{{ u.auth_source }}</span></td>
+        <td><span class="role-badge role-{{ u.role }}">{{ u.role }}</span></td>
+        <td>
+          {% if u.is_active %}
+            <span class="status status-resolved">Active</span>
+          {% else %}
+            <span class="status status-closed">Disabled</span>
+          {% endif %}
+        </td>
+        <td class="muted">{{ u.last_login_at | humantime }}</td>
+        <td>
+          {% if u.id != user.id %}
+          <form method="POST" action="{{ url_for('change_role', user_id=u.id) }}" class="inline-form">
+            <select name="role">
+              <option value="user" {% if u.role == 'user' %}selected{% endif %}>user</option>
+              <option value="agent" {% if u.role == 'agent' %}selected{% endif %}>agent</option>
+              <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>admin</option>
+            </select>
+            <button type="submit" class="btn btn-sm">Update</button>
+          </form>
+          {% else %}
+            <span class="muted small">(you)</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if u.id != user.id %}
+          <form method="POST" action="{{ url_for('toggle_active', user_id=u.id) }}" class="inline-form"
+                onsubmit="return confirm('{% if u.is_active %}Disable{% else %}Enable{% endif %} this account?');">
+            <button type="submit" class="btn btn-sm">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

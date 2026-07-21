@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ network.NETWORK_NAME }} · Subnets{% endblock %}
+{% block content %}
+
+<div class="breadcrumb">
+  <a href="{{ url_for('dashboard') }}">Networks</a>
+  <span class="sep">›</span>
+  <span class="current">{{ network.NETWORK_NAME }}</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1>{{ network.NETWORK_NAME }} — Subnets</h1>
+    <p class="muted">Select a subnet to view its devices.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn-link">← Back to Networks</a>
+</div>
+
+<div class="util-wrap">
+  <table class="util-table">
+    <thead>
+      <tr>
+        {% if user.role in ('agent','admin') %}<th></th>{% endif %}
+        {% for col, label in columns %}<th>{{ label }}</th>{% endfor %}
+        <th>Devices</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in subnets %}
+      <tr>
+        {% if user.role in ('agent','admin') %}
+        <td class="cell-actions">
+          <button type="button" class="btn-select"
+            onclick="loadRow(this)"
+            {% for col in fields %}data-{{ col }}="{{ s[col] or '' }}"{% endfor %}
+            data-key="{{ s.Subnet }}">Select</button>
+        </td>
+        {% endif %}
+        {% for col, label in columns %}
+          <td {% if loop.first %}class="util-name"{% endif %}>
+            {% if loop.first %}
+              <a href="{{ url_for('view_subnet', subnet_id=s.Subnet) }}">{{ s[col] or '—' }}</a>
+            {% else %}{{ s[col] or '—' }}{% endif %}
+          </td>
+        {% endfor %}
+        <td><span class="count-badge">{{ s.device_count }}</span></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="{{ columns|length + 2 }}" class="muted" style="padding:20px;text-align:center;">
+        No subnets in this network yet.{% if user.role in ('agent','admin') %} Add one below.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if user.role in ('agent','admin') %}
+<div class="inline-editor">
+  <h4 id="editor-title">Add Subnet</h4>
+  <form method="POST" id="editor-form" action="{{ url_for('add_subnet', network_id=network.NETWORK_NAME) }}">
+    <div class="editor-grid">
+      {% for col, label in columns %}
+      <label>
+        <span>{{ label }}{% if loop.first %} *{% endif %}</span>
+        <input type="text" name="{{ col }}" id="f_{{ col }}" {% if loop.first %}required{% endif %} />
+      </label>
+      {% endfor %}
+    </div>
+    <div class="editor-actions">
+      <button type="submit" class="btn btn-primary" id="btn-primary-action">Add Subnet</button>
+      <button type="button" class="btn" onclick="resetEditor()">Clear</button>
+      <a class="btn" id="btn-goto" href="#" style="display:none;">Go to Devices →</a>
+      {% if user.role == 'admin' %}
+      <button type="submit" class="btn btn-danger" id="btn-delete" style="display:none;"
+              formaction="" onclick="return confirmDelete()">Delete</button>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<script>
+  const FIELDS = {{ fields | tojson }};
+  const addAction = "{{ url_for('add_subnet', network_id=network.NETWORK_NAME) }}";
+  function loadRow(btn) {
+    const id = btn.dataset.key;
+    document.getElementById('editor-title').textContent = 'Update Subnet';
+    document.getElementById('editor-form').action = "/subnets/" + id + "/update";
+    document.getElementById('btn-primary-action').textContent = 'Update Entry';
+    FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) el.value = btn.dataset[f] || ''; });
+    const del = document.getElementById('btn-delete');
+    if (del) { del.style.display = ''; del.formAction = "/subnets/" + id + "/delete"; }
+    const go = document.getElementById('btn-goto');
+    if (go) { go.style.display = ''; go.href = "/subnets/" + id; }
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  }
+  function resetEditor() {
+    document.getElementById('editor-title').textContent = 'Add Subnet';
+    document.getElementById('editor-form').action = addAction;
+    document.getElementById('btn-primary-action').textContent = 'Add Subnet';
+    FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) el.value = ''; });
+    const del = document.getElementById('btn-delete');
+    if (del) del.style.display = 'none';
+    const go = document.getElementById('btn-goto');
+    if (go) go.style.display = 'none';
+  }
+  function confirmDelete() { return confirm('Delete this subnet and ALL its devices? This cannot be undone.'); }
+</script>
+{% endif %}
+{% endblock %}

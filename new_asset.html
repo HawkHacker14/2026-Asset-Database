@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}New Asset · Asset Inventory{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>New Asset</h1>
+    <p class="muted">Register a network-connected asset.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn-link">← Back</a>
+</div>
+
+<div class="card">
+  <form method="POST" class="form">
+    <div class="form-row">
+      <label>
+        <span>Hostname *</span>
+        <input type="text" name="hostname" required maxlength="256" placeholder="PLC-LINE3-01" autofocus />
+      </label>
+      <label>
+        <span>Asset type</span>
+        <select name="asset_type">
+          <option value="plc">PLC</option>
+          <option value="hmi">HMI</option>
+          <option value="rtu">RTU</option>
+          <option value="switch">Switch</option>
+          <option value="sensor">Sensor</option>
+          <option value="server">Server</option>
+          <option value="workstation">Workstation</option>
+          <option value="other" selected>Other</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        <span>IP address</span>
+        <input type="text" name="ip_address" maxlength="45" placeholder="10.20.30.40" />
+      </label>
+      <label>
+        <span>MAC address</span>
+        <input type="text" name="mac_address" maxlength="17" placeholder="00:1A:2B:3C:4D:5E" />
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        <span>VLAN</span>
+        <input type="text" name="vlan" maxlength="32" placeholder="VLAN 300 / OT-Process" />
+      </label>
+      <label>
+        <span>Location</span>
+        <input type="text" name="location" maxlength="256" placeholder="Plant 2 / Cell 4 / Cabinet B" />
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        <span>Make</span>
+        <input type="text" name="make" maxlength="128" placeholder="Allen-Bradley" />
+      </label>
+      <label>
+        <span>Model</span>
+        <input type="text" name="model" maxlength="128" placeholder="1756-L83E" />
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        <span>Serial number</span>
+        <input type="text" name="serial" maxlength="128" />
+      </label>
+      <label>
+        <span>Firmware</span>
+        <input type="text" name="firmware" maxlength="128" placeholder="v33.011" />
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>
+        <span>Status</span>
+        <select name="status">
+          <option value="active" selected>Active</option>
+          <option value="maintenance">Maintenance</option>
+          <option value="inactive">Inactive</option>
+          <option value="decommissioned">Decommissioned</option>
+        </select>
+      </label>
+      <label>
+        <span>Criticality</span>
+        <select name="criticality">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </label>
+    </div>
+
+    <label>
+      <span>Owner</span>
+      <input type="text" name="owner" maxlength="256" placeholder="Controls Engineering / J. Smith" />
+    </label>
+
+    <label>
+      <span>Notes</span>
+      <textarea name="notes" rows="4" placeholder="Any additional context: patch level, network segment, dependencies..."></textarea>
+    </label>
+
+    <div class="form-actions">
+      <a href="{{ url_for('dashboard') }}" class="btn">Cancel</a>
+      <button type="submit" class="btn btn-primary">Create Asset</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

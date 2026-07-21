@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Audit Log · Asset Inventory{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Audit Log</h1>
+    <p class="muted">Who changed what. Showing the most recent 500 events.</p>
+  </div>
+  <a href="{{ url_for('dashboard') }}" class="btn-link">← Back</a>
+</div>
+
+<form method="GET" class="filters">
+  <select name="action">
+    <option value="">All actions</option>
+    <option value="create" {% if action_filter == 'create' %}selected{% endif %}>Create</option>
+    <option value="update" {% if action_filter == 'update' %}selected{% endif %}>Update</option>
+    <option value="delete" {% if action_filter == 'delete' %}selected{% endif %}>Delete</option>
+  </select>
+  <select name="entity">
+    <option value="">All types</option>
+    <option value="network" {% if entity_filter == 'network' %}selected{% endif %}>Network</option>
+    <option value="subnet" {% if entity_filter == 'subnet' %}selected{% endif %}>Subnet</option>
+    <option value="device" {% if entity_filter == 'device' %}selected{% endif %}>Device</option>
+    <option value="user" {% if entity_filter == 'user' %}selected{% endif %}>User</option>
+  </select>
+  <button type="submit" class="btn">Filter</button>
+  {% if action_filter or entity_filter %}
+    <a href="{{ url_for('audit_log') }}" class="btn-link">Clear</a>
+  {% endif %}
+</form>
+
+<div class="ticket-table-wrap">
+  {% if entries %}
+  <table class="ticket-table">
+    <thead>
+      <tr>
+        <th>When</th>
+        <th>User</th>
+        <th>Action</th>
+        <th>Type</th>
+        <th>Item</th>
+        <th>Changes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in entries %}
+      <tr>
+        <td class="muted">{{ e.occurred_at | humantime }}</td>
+        <td><strong>{{ e.username }}</strong></td>
+        <td>
+          {% if e.action == 'create' %}<span class="status status-active">create</span>
+          {% elif e.action == 'delete' %}<span class="status status-decommissioned">delete</span>
+          {% else %}<span class="status status-maintenance">update</span>{% endif %}
+        </td>
+        <td class="muted">{{ e.entity_type }}</td>
+        <td>
+          {% if e.entity_type == 'network' and e.action != 'delete' %}
+            <a href="{{ url_for('view_network', network_id=e.entity_key) }}">{{ e.entity_label }}</a>
+          {% elif e.entity_type == 'subnet' and e.action != 'delete' %}
+            <a href="{{ url_for('view_subnet', subnet_id=e.entity_key) }}">{{ e.entity_label }}</a>
+          {% else %}
+            {{ e.entity_label }}
+          {% endif %}
+        </td>
+        <td>
+          {% if e.parsed_changes %}
+            {% for field, pair in e.parsed_changes.items() %}
+              <div class="small">
+                <strong>{{ field }}:</strong>
+                <span class="muted">{{ pair[0] or '(empty)' }}</span> →
+                {{ pair[1] or '(empty)' }}
+              </div>
+            {% endfor %}
+          {% else %}
+            <span class="muted small">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>No audit events yet</h3>
+    <p class="muted">Changes to assets and users will be recorded here.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

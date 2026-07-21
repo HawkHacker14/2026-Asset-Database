@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Asset Inventory{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  {% if user %}
+  <nav class="navbar">
+    <div class="nav-inner">
+      <a href="{{ url_for('dashboard') }}" class="brand">
+        <span class="logo">🖧</span>
+        <span>Utilities Network</span>
+      </a>
+      <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}">Networks</a>
+        <a href="{{ url_for('search') }}">Search</a>
+        {% if user.role == 'admin' %}
+          <a href="{{ url_for('admin_users') }}">Users</a>
+          <a href="{{ url_for('audit_log') }}">Audit</a>
+        {% endif %}
+      </div>
+      <div class="nav-user">
+        <span class="user-info">
+          <strong>{{ user.display_name or user.username }}</strong>
+          <span class="role-badge role-{{ user.role }}">{{ user.role }}</span>
+          {% if user.auth_source == 'local' %}
+            <span class="role-badge role-local" title="Local account">local</span>
+          {% endif %}
+        </span>
+        {% if user.auth_source == 'local' %}
+          <a href="{{ url_for('change_password') }}" class="btn-link">Password</a>
+        {% endif %}
+        <a href="{{ url_for('logout') }}" class="btn-link">Logout</a>
+      </div>
+    </div>
+  </nav>
+  {% endif %}
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, msg in messages %}
+            <div class="flash flash-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
