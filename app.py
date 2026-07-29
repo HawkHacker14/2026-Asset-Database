@@ -288,29 +288,83 @@ def role_required(*roles):
         return wrapper
     return decorator
 
+
+# ---------- AD group -> role mapping ----------
+
+_ROLE_RANK = {'user': 0, 'agent': 1, 'admin': 2}
+
+def _group_cn(dn: str) -> str:
+    """
+    Pull the CN (common name) out of a group's distinguished name, e.g.
+    'CN=Domain Admins,CN=Users,DC=utilities,DC=uiowa,DC=edu' -> 'Domain Admins'.
+    Falls back to the raw value if it isn't a DN-shaped string.
+    """
+    if not dn:
+        return ''
+    first_component = dn.split(',')[0]
+    if '=' in first_component:
+        return first_component.split('=', 1)[1].strip()
+    return first_component.strip()
+
+
+def _is_member_of(groups, group_name) -> bool:
+    """True if any of the user's AD group DNs match group_name by CN (case-insensitive)."""
+    target = (group_name or '').strip().lower()
+    if not target:
+        return False
+    return any(_group_cn(g).lower() == target for g in groups)
+
+
+def _role_from_ad_groups(groups) -> str | None:
+    """
+    Map AD group membership to an app role. Checked highest-privilege first,
+    so someone in both groups gets 'admin'. Returns None if in neither group
+    (meaning: don't auto-assign a role, leave as-is / default to 'user').
+      - AD_ADMIN_ROLE_GROUP (e.g. "xx-IPDatabase-Admins") -> 'admin'
+      - AD_AGENT_ROLE_GROUP (e.g. "Domain Admins")         -> 'agent'
+    """
+    if _is_member_of(groups, app.config.get('AD_ADMIN_ROLE_GROUP')):
+        return 'admin'
+    if _is_member_of(groups, app.config.get('AD_AGENT_ROLE_GROUP')):
+        return 'agent'
+    return None
+
+
 # Create or update a local record for an authenticated AD user. Returns user id.
 def upsert_ad_user(ad_info: dict) -> int:
     now = utcnow()
     username = ad_info['username'].lower()
+    mapped_role = _role_from_ad_groups(ad_info.get('groups', []))
+
     with get_db() as conn:
         cur = conn.cursor()
         cur.execute("SELECT id, role FROM users WHERE username = ?", (username,))
         row = cur.fetchone()
         if row:
+            user_id, current_role = row[0], row[1]
+            # Only ever promote automatically based on group membership — never
+            # silently demote someone who was manually granted a higher role but
+            # isn't (or is no longer) in the mapped AD group.
+            should_promote = mapped_role is not None and _ROLE_RANK[mapped_role] > _ROLE_RANK.get(current_role, 0)
+            new_role = mapped_role if should_promote else current_role
             cur.execute(
-                """UPDATE users SET display_name = ?, email = ?, last_login_at = ?, is_active = 1
+                """UPDATE users SET display_name = ?, email = ?, last_login_at = ?, is_active = 1, role = ?
                    WHERE id = ?""",
-                (ad_info['display_name'], ad_info['email'], now, row[0])
+                (ad_info['display_name'], ad_info['email'], now, new_role, user_id)
             )
-            return row[0]
+            if should_promote:
+                log.info("Promoted AD user '%s' to %s based on AD group membership", username, new_role)
+            return user_id
+
+        role = mapped_role or 'user'
         cur.execute(
             """INSERT INTO users (username, email, display_name, auth_source, role, created_at, last_login_at)
                OUTPUT INSERTED.id
-               VALUES (?, ?, ?, 'ad', 'user', ?, ?)""",
-            (username, ad_info['email'], ad_info['display_name'], now, now)
+               VALUES (?, ?, ?, 'ad', ?, ?, ?)""",
+            (username, ad_info['email'], ad_info['display_name'], role, now, now)
         )
         new_id = cur.fetchone()[0]
-        log.info("Auto-provisioned new AD user: %s", username)
+        log.info("Auto-provisioned new AD user: %s (role: %s)", username, role)
         return new_id
 
 # Write one audit row in the SAME transaction as the change it describes

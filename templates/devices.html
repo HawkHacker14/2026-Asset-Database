@@ -18,6 +18,11 @@
   <a href="{{ url_for('view_network', network_id=network.NETWORK_NAME) }}" class="btn-link">← Back to Subnets</a>
 </div>
 
+<form method="GET" action="{{ url_for('search') }}" class="filters">
+  <input type="text" name="q" placeholder="Search anything — name, IP, VLAN, MAC, owner..." />
+  <button type="submit" class="btn">Search</button>
+</form>
+
 <div class="util-wrap">
   <table class="util-table">
     <thead>
@@ -28,13 +33,12 @@
     </thead>
     <tbody>
       {% for d in devices %}
-      <tr>
+      <tr {% if user.role in ('agent','admin') %}class="row-clickable" onclick="loadRow(this)"
+        {% for col in fields %}data-{{ col }}="{{ d[col] or '' }}"{% endfor %}
+        data-key="{{ d.IP }}"{% endif %}>
         {% if user.role in ('agent','admin') %}
         <td class="cell-actions">
-          <button type="button" class="btn-select"
-            onclick="loadRow(this)"
-            {% for col in fields %}data-{{ col }}="{{ d[col] or '' }}"{% endfor %}
-            data-key="{{ d.IP }}">Select</button>
+          <button type="button" class="btn-select" onclick="event.stopPropagation(); loadRow(this)">Select</button>
         </td>
         {% endif %}
         {% for col, label in columns %}
@@ -80,12 +84,13 @@
     const el = document.getElementById('f_' + f);
     if (el) el.value = val || '';
   }
-  function loadRow(btn) {
-    const id = btn.dataset.key;
+  function loadRow(el) {
+    const tr = el.closest('tr');
+    const id = tr.dataset.key;
     document.getElementById('editor-title').textContent = 'Update Device';
     document.getElementById('editor-form').action = "/devices/" + id + "/update";
     document.getElementById('btn-primary-action').textContent = 'Update Entry';
-    FIELDS.forEach(f => setField(f, btn.dataset[f]));
+    FIELDS.forEach(f => setField(f, tr.dataset[f]));
     const del = document.getElementById('btn-delete');
     if (del) { del.style.display = ''; del.formAction = "/devices/" + id + "/delete"; }
     window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });

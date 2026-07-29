@@ -29,19 +29,18 @@
     </thead>
     <tbody>
       {% for n in networks %}
-      <tr>
+      <tr {% if user.role in ('agent','admin') %}class="row-clickable" onclick="loadRow(this)"
+        {% for col in fields %}data-{{ col }}="{{ n[col] or '' }}"{% endfor %}
+        data-key="{{ n.NETWORK_NAME }}"{% endif %}>
         {% if user.role in ('agent','admin') %}
         <td class="cell-actions">
-          <button type="button" class="btn-select"
-            onclick="loadRow(this)"
-            {% for col in fields %}data-{{ col }}="{{ n[col] or '' }}"{% endfor %}
-            data-key="{{ n.NETWORK_NAME }}">Select</button>
+          <button type="button" class="btn-select" onclick="event.stopPropagation(); loadRow(this)">Select</button>
         </td>
         {% endif %}
         {% for col, label in columns %}
           <td {% if loop.first %}class="util-name"{% endif %}>
             {% if loop.first %}
-              <a href="{{ url_for('view_network', network_id=n.NETWORK_NAME) }}">{{ n[col] or '—' }}</a>
+              <a href="{{ url_for('view_network', network_id=n.NETWORK_NAME) }}" onclick="event.stopPropagation()">{{ n[col] or '—' }}</a>
             {% else %}{{ n[col] or '—' }}{% endif %}
           </td>
         {% endfor %}
@@ -69,9 +68,9 @@
       {% endfor %}
     </div>
     <div class="editor-actions">
+      <a class="btn" id="btn-goto" href="#" style="display:none;">Go to Subnets →</a>
       <button type="submit" class="btn btn-primary" id="btn-primary-action">Add Network</button>
       <button type="button" class="btn" onclick="resetEditor()">Clear</button>
-      <a class="btn" id="btn-goto" href="#" style="display:none;">Go to Subnets →</a>
       {% if user.role == 'admin' %}
       <button type="submit" class="btn btn-danger" id="btn-delete" style="display:none;"
               formaction="" onclick="return confirmDelete()">Delete</button>
@@ -83,13 +82,14 @@
 <script>
   const FIELDS = {{ fields | tojson }};
   const addAction = "{{ url_for('add_network') }}";
-  function loadRow(btn) {
-    const id = btn.dataset.key;
+  function loadRow(el) {
+    const tr = el.closest('tr');
+    const id = tr.dataset.key;
     const encId = encodeURIComponent(id);
     document.getElementById('editor-title').textContent = 'Update Network';
     document.getElementById('editor-form').action = "/networks/" + encId + "/update";
     document.getElementById('btn-primary-action').textContent = 'Update Entry';
-    FIELDS.forEach(f => { const el = document.getElementById('f_' + f); if (el) el.value = btn.dataset[f] || ''; });
+    FIELDS.forEach(f => { const el2 = document.getElementById('f_' + f); if (el2) el2.value = tr.dataset[f] || ''; });
     const del = document.getElementById('btn-delete');
     if (del) { del.style.display = ''; del.formAction = "/networks/" + encId + "/delete"; }
     const go = document.getElementById('btn-goto');

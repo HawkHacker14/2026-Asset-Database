@@ -70,6 +70,14 @@ class Config:
     AD_LOGIN_ATTRIBUTE = 'sAMAccountName'
     AD_REQUIRED_GROUP = None
 
+    # Members of these AD groups (matched by CN) are automatically granted the
+    # corresponding app role on login. Checked highest-privilege first, so
+    # someone in both groups gets 'admin'. This only ever promotes — it never
+    # demotes someone who already has a higher role but isn't (or is no
+    # longer) a member of the mapped group.
+    AD_AGENT_ROLE_GROUP = os.environ.get('AD_AGENT_ROLE_GROUP', 'Domain Admins')
+    AD_ADMIN_ROLE_GROUP = os.environ.get('AD_ADMIN_ROLE_GROUP', 'MC-IPDatabase-Admins')
+
     AD_CONNECT_TIMEOUT = 5
     AD_RECEIVE_TIMEOUT = 10
 
