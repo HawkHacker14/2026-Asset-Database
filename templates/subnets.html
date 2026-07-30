@@ -26,7 +26,7 @@
     <thead>
       <tr>
         {% if user.role in ('agent','admin') %}<th></th>{% endif %}
-        {% for col, label in columns %}<th>{{ label }}</th>{% endfor %}
+        {% for col, label in columns %}{% if col != 'Subnet' %}<th>{{ label }}</th>{% endif %}{% endfor %}
         <th>Devices</th>
       </tr>
     </thead>
@@ -41,16 +41,18 @@
         </td>
         {% endif %}
         {% for col, label in columns %}
-          <td {% if loop.first %}class="util-name"{% endif %}>
-            {% if loop.first %}
-              <a href="{{ url_for('view_subnet', subnet_id=s.Subnet) }}" onclick="event.stopPropagation()">{{ s[col] or '—' }}</a>
-            {% else %}{{ s[col] or '—' }}{% endif %}
+          {% if col == 'Name' %}
+          <td class="util-name">
+            <a href="{{ url_for('view_subnet', subnet_id=s.Subnet) }}" onclick="event.stopPropagation()">{{ s[col] or '—' }}</a>
           </td>
+          {% elif col != 'Subnet' %}
+          <td>{{ s[col] or '—' }}</td>
+          {% endif %}
         {% endfor %}
         <td><span class="count-badge">{{ s.device_count }}</span></td>
       </tr>
       {% else %}
-      <tr><td colspan="{{ columns|length + 2 }}" class="muted" style="padding:20px;text-align:center;">
+      <tr><td colspan="{{ columns|length + 1 }}" class="muted" style="padding:20px;text-align:center;">
         No subnets in this network yet.{% if user.role in ('agent','admin') %} Add one below.{% endif %}
       </td></tr>
       {% endfor %}
